@@ -311,7 +311,8 @@ post { always { fixWorkspacePermissions() } }
 | `godotImport()` | Импорт ресурсов `godot --editor --quit`; кэш `.godot` чистится, кроме `.godot/imported`, — крупные текстуры не пережимаются на каждой сборке |
 | `godotTest(...)` | Тест без окна; провал — ошибка в логе (SCRIPT ERROR, crash, null instance), таймаут, ненулевой код или нет строки успеха. `parallel: [...]` — несколько сразу |
 | `godotExport(preset:, output:)` | Экспорт по пресету и проверка, что файл появился (Godot бывает падает на выходе уже после экспорта); `zip:` — упаковать папку |
-| `godotVersion()` | versionCode = минуты от 2024-01-01 до последнего коммита, версия = `config/version` + код; пишет в `export_presets.cfg`, ставит `env.VERSION`, `env.VERSION_CODE` |
+| `godotVersion()` | versionCode = минуты от 2024-01-01 до последнего коммита, версия = `config/version` + код; пишет в `export_presets.cfg` и `project.godot` (игра может её показать), ставит `env.VERSION`, `env.VERSION_CODE` |
+| `gitTagRelease(tag:)` | Ставит тег на собранный коммит и пушит его с учётными данными, с которыми задание забирает код; не запушилось — сборка нестабильная, а не упавшая. `godotPipeline(tagRelease: true)` ставит `v<версия>` на каждую подписанную APK |
 | `isNightly()` | Сборка запущена по расписанию (cron) |
 | `godotProjectDir()`, `shellQuote(x)` | Папка проекта (`game` или корень) и кавычки для shell |
 
@@ -328,6 +329,7 @@ godotPipeline(
     longTests:     [[args: '--soak-test', log: 'soak.log', success: '[SOAK TEST] complete', timeout: 600]],
     android:       [apk: 'build/space.apk', clean: ['build/space*.apk', 'build/space*.idsig']],
     windows:       [exe: 'build/windows/space.exe', zip: 'build/space_windows.zip', clean: ['build/windows']],
+    tagRelease:    true,
 )
 ```
 Проекту с особыми этапами (например, проверка VR-настроек) удобнее собрать свой Jenkinsfile из тех же шагов: `withGodotBuilder { godotImport(); godotTest(...); godotExport(...) }`. Все параметры — в комментарии в начале каждого `vars/godot*.groovy`.

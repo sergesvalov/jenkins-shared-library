@@ -16,6 +16,7 @@
 //       longTests:    [[args: '--soak-test', log: 'soak.log', success: '[SOAK TEST] complete', timeout: 600]],
 //       android:      [apk: 'build/space.apk', clean: ['build/space*.apk', 'build/space*.idsig']],
 //       windows:      [exe: 'build/windows/space.exe', zip: 'build/space_windows.zip', clean: ['build/windows']],
+//       tagRelease:   true,
 //   )
 //
 // Config:
@@ -34,6 +35,8 @@
 //                  The APK is signed with the shared key (withApkSigningKey + signAndroidApk)
 //   windows        [preset: 'Windows Desktop', exe: path (required), zip: path, clean: [...]];
 //                  built only with the BUILD_WINDOWS parameter
+//   tagRelease     true: after a signed APK, tag the commit v<version> and push the tag (gitTagRelease);
+//                  the game shows that version (godotVersion writes it into project.godot)
 //   archive        artifacts to keep (default 'build/*.apk, build/*.zip, build/test_logs/*.log')
 //
 // Parameters of the job: BUILD_WINDOWS, RUN_AI_TEST, FORCE_REBUILD_IMAGES.
@@ -72,6 +75,7 @@ def call(Map cfg) {
                         env.GODOT_LONG_TESTS = cfg.longTests ? 'true' : 'false'
                         env.GODOT_ANDROID = android.apk ? 'true' : 'false'
                         env.GODOT_WINDOWS = windows.exe ? 'true' : 'false'
+                        env.GODOT_TAG = (cfg.tagRelease && android.apk && android.sign != false) ? 'true' : 'false'
                         godotVersion(project: env.GODOT_PROJECT)
                         echo "Version ${env.VERSION}, versionCode ${env.VERSION_CODE}"
                     }
@@ -152,6 +156,15 @@ def call(Map cfg) {
                             }
                             echo "Android APK ${env.VERSION} signed: ${android.apk}"
                         }
+                    }
+                }
+            }
+
+            stage('Release Tag') {
+                when { expression { return env.GODOT_TAG == 'true' } }
+                steps {
+                    script {
+                        gitTagRelease(tag: "v${env.VERSION}")
                     }
                 }
             }

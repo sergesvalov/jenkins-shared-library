@@ -264,7 +264,8 @@ Steps for Godot 4 games: tests, exports and the whole pipeline. Builds run insid
 | `godotImport()` | `godot --editor --quit` import; clears `.godot` except `.godot/imported`, so large textures are not recompressed on every build |
 | `godotTest(...)` | Headless test; fails on an error in the log (SCRIPT ERROR, crash, null instance), a timeout, a non-zero exit or a missing success line. `parallel: [...]` runs several at once |
 | `godotExport(preset:, output:)` | Exports with a preset and checks that the file appeared (Godot sometimes crashes on exit after exporting); `zip:` packs the folder |
-| `godotVersion()` | versionCode = minutes from 2024-01-01 to the last commit, version = `config/version` + code; written to `export_presets.cfg`, sets `env.VERSION`, `env.VERSION_CODE` |
+| `godotVersion()` | versionCode = minutes from 2024-01-01 to the last commit, version = `config/version` + code; written to `export_presets.cfg` and `project.godot` (the game can show it), sets `env.VERSION`, `env.VERSION_CODE` |
+| `gitTagRelease(tag:)` | Tags the built commit and pushes the tag with the job's checkout credentials; a failed push makes the build unstable, not failed. `godotPipeline(tagRelease: true)` tags every signed APK `v<version>` |
 | `isNightly()` | The build was started by the timer (cron) |
 | `godotProjectDir()`, `shellQuote(x)` | Project folder (`game` or the root) and shell quoting |
 
@@ -281,6 +282,7 @@ godotPipeline(
     longTests:     [[args: '--soak-test', log: 'soak.log', success: '[SOAK TEST] complete', timeout: 600]],
     android:       [apk: 'build/space.apk', clean: ['build/space*.apk', 'build/space*.idsig']],
     windows:       [exe: 'build/windows/space.exe', zip: 'build/space_windows.zip', clean: ['build/windows']],
+    tagRelease:    true,
 )
 ```
 A project with stages of its own (e.g. a VR config check) composes its Jenkinsfile from the same steps: `withGodotBuilder { godotImport(); godotTest(...); godotExport(...) }`. All options are in the header comment of each `vars/godot*.groovy`.
