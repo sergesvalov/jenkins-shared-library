@@ -300,6 +300,40 @@ post { always { fixWorkspacePermissions() } }
 
 ---
 
+### Игры на Godot
+
+Шаги для игр на Godot 4: тесты, экспорт и весь конвейер. Сборка идёт внутри образа сборщика (Godot, шаблоны экспорта, Android SDK, gdlint), который собирается из `Dockerfile.android` проекта.
+
+| Шаг | Что делает |
+|---|---|
+| `godotPipeline(config)` | Весь Jenkinsfile игры: версия, образ сборщика, импорт, gdlint, быстрые тесты (часть параллельно), длительные — ночью или с `RUN_AI_TEST`, подписанный APK, по `BUILD_WINDOWS` — zip для Windows |
+| `withGodotBuilder.prepare(image:, godotVersion:)` / `withGodotBuilder { }` | Собирает образ сборщика, только когда поменялся Dockerfile или версия Godot (тег `<версия>-<sha1 Dockerfile>`), и выполняет тело внутри него |
+| `godotImport()` | Импорт ресурсов `godot --editor --quit`; кэш `.godot` чистится, кроме `.godot/imported`, — крупные текстуры не пережимаются на каждой сборке |
+| `godotTest(...)` | Тест без окна; провал — ошибка в логе (SCRIPT ERROR, crash, null instance), таймаут, ненулевой код или нет строки успеха. `parallel: [...]` — несколько сразу |
+| `godotExport(preset:, output:)` | Экспорт по пресету и проверка, что файл появился (Godot бывает падает на выходе уже после экспорта); `zip:` — упаковать папку |
+| `godotVersion()` | versionCode = минуты от 2024-01-01 до последнего коммита, версия = `config/version` + код; пишет в `export_presets.cfg`, ставит `env.VERSION`, `env.VERSION_CODE` |
+| `isNightly()` | Сборка запущена по расписанию (cron) |
+| `godotProjectDir()`, `shellQuote(x)` | Папка проекта (`game` или корень) и кавычки для shell |
+
+**Пример (весь Jenkinsfile):**
+```groovy
+@Library('mylib@main') _
+godotPipeline(
+    builderImage:  '192.168.0.222:5050/space-godot-builder',
+    godotVersion:  '4.7.2',
+    nightly:       'H 3 * * *',
+    tests:         [[args: '--smoke-test', log: 'smoke_test.log', success: '[SMOKE TEST] complete', timeout: 180]],
+    parallelTests: [[args: '--flight-test --group=flight', log: 'flight_flight.log', success: '[FLIGHT TEST] complete'],
+                    [args: '--flight-test --group=walks',  log: 'flight_walks.log',  success: '[FLIGHT TEST] complete']],
+    longTests:     [[args: '--soak-test', log: 'soak.log', success: '[SOAK TEST] complete', timeout: 600]],
+    android:       [apk: 'build/space.apk', clean: ['build/space*.apk', 'build/space*.idsig']],
+    windows:       [exe: 'build/windows/space.exe', zip: 'build/space_windows.zip', clean: ['build/windows']],
+)
+```
+Проекту с особыми этапами (например, проверка VR-настроек) удобнее собрать свой Jenkinsfile из тех же шагов: `withGodotBuilder { godotImport(); godotTest(...); godotExport(...) }`. Все параметры — в комментарии в начале каждого `vars/godot*.groovy`.
+
+---
+
 ## Подходы к разработке пайплайнов
 
 Чтобы поддерживать уникальные требования проектов, сохраняя при этом стандартизацию пайплайнов, библиотека предоставляет два основных подхода: **Композиция** (ручной пайплайн) и **Динамический пайплайн** (на основе конфигурации).

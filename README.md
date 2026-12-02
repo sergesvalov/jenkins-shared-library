@@ -253,6 +253,40 @@ post { always { fixWorkspacePermissions() } }
 
 ---
 
+### Godot games
+
+Steps for Godot 4 games: tests, exports and the whole pipeline. Builds run inside the builder image (Godot, export templates, Android SDK, gdlint) built from the project's `Dockerfile.android`.
+
+| Step | What it does |
+|---|---|
+| `godotPipeline(config)` | A game's whole Jenkinsfile: version, builder image, import, gdlint, quick tests (some in parallel), long tests at night or with `RUN_AI_TEST`, a signed APK, a Windows zip with `BUILD_WINDOWS` |
+| `withGodotBuilder.prepare(image:, godotVersion:)` / `withGodotBuilder { }` | Builds the builder image only when the Dockerfile or the Godot version changed (tag `<version>-<Dockerfile sha1>`) and runs the body inside it |
+| `godotImport()` | `godot --editor --quit` import; clears `.godot` except `.godot/imported`, so large textures are not recompressed on every build |
+| `godotTest(...)` | Headless test; fails on an error in the log (SCRIPT ERROR, crash, null instance), a timeout, a non-zero exit or a missing success line. `parallel: [...]` runs several at once |
+| `godotExport(preset:, output:)` | Exports with a preset and checks that the file appeared (Godot sometimes crashes on exit after exporting); `zip:` packs the folder |
+| `godotVersion()` | versionCode = minutes from 2024-01-01 to the last commit, version = `config/version` + code; written to `export_presets.cfg`, sets `env.VERSION`, `env.VERSION_CODE` |
+| `isNightly()` | The build was started by the timer (cron) |
+| `godotProjectDir()`, `shellQuote(x)` | Project folder (`game` or the root) and shell quoting |
+
+**Example (the whole Jenkinsfile):**
+```groovy
+@Library('mylib@main') _
+godotPipeline(
+    builderImage:  '192.168.0.222:5050/space-godot-builder',
+    godotVersion:  '4.7.2',
+    nightly:       'H 3 * * *',
+    tests:         [[args: '--smoke-test', log: 'smoke_test.log', success: '[SMOKE TEST] complete', timeout: 180]],
+    parallelTests: [[args: '--flight-test --group=flight', log: 'flight_flight.log', success: '[FLIGHT TEST] complete'],
+                    [args: '--flight-test --group=walks',  log: 'flight_walks.log',  success: '[FLIGHT TEST] complete']],
+    longTests:     [[args: '--soak-test', log: 'soak.log', success: '[SOAK TEST] complete', timeout: 600]],
+    android:       [apk: 'build/space.apk', clean: ['build/space*.apk', 'build/space*.idsig']],
+    windows:       [exe: 'build/windows/space.exe', zip: 'build/space_windows.zip', clean: ['build/windows']],
+)
+```
+A project with stages of its own (e.g. a VR config check) composes its Jenkinsfile from the same steps: `withGodotBuilder { godotImport(); godotTest(...); godotExport(...) }`. All options are in the header comment of each `vars/godot*.groovy`.
+
+---
+
 ## Pipeline Development Approaches
 
 To support unique project requirements while maintaining standard pipelines, this library provides two main approaches for building your CI/CD: **Composition** (Manual) and **Dynamic** (Configuration-based).
