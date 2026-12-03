@@ -24,17 +24,22 @@
 //   logDir    where the logs go (default 'build/test_logs'); archive it in `post`
 //   errors    extended regexp of fatal log lines, matched case-insensitively
 //             (default 'SCRIPT ERROR|^ERROR:|FATAL|crash|segfault|null instance')
+//   failures  extended regexp of lines that name a failed check (default 'FAILED'); when a test fails,
+//             they are printed with the line before each, so the build log names the check even when
+//             it is far above the tail
 def call(Map args) {
     def tests = args.parallel ?: [args]
     def project = godotProjectDir(args)
     def logDir = (args.logDir ?: 'build/test_logs').toString()
     def errors = (args.errors ?: 'SCRIPT ERROR|^ERROR:|FATAL|crash|segfault|null instance').toString()
+    def failures = (args.failures ?: 'FAILED').toString()
 
     def script = """
         set +e
         PROJECT=${shellQuote(project)}
         LOG_DIR=${shellQuote(logDir)}
         ERRORS=${shellQuote(errors)}
+        FAILURES=${shellQuote(failures)}
         mkdir -p "\$LOG_DIR"
     """ + runTestFunction() +'\nPIDS=""\nSUMMARIES=""\n'
     for (test in tests) {
@@ -75,17 +80,28 @@ run_test() {
     if grep -iqE "$ERRORS" "$LOG_DIR/$2"; then
         echo "!!! $2 FAILED: errors in the log !!!"
         grep -iE "$ERRORS" "$LOG_DIR/$2" | head -50
+        print_failures "$2"
         return 1
     fi
     if [ "$EXIT_CODE" -ne 0 ]; then
         echo "!!! $2 FAILED: exit code $EXIT_CODE (124 means timeout) !!!"
+        print_failures "$2"
         return 1
     fi
     if [ -n "$3" ] && ! grep -qF -- "$3" "$LOG_DIR/$2"; then
         echo "!!! $2 FAILED: the run did not finish, no '$3' in the log !!!"
+        print_failures "$2"
         return 1
     fi
     echo "$2 passed"
+}
+
+# Failed checks with the line before each (a smoke test names itself on the line before "[-] FAILED")
+print_failures() {
+    if grep -qE "$FAILURES" "$LOG_DIR/$1"; then
+        echo "--- failed checks in $1 (line numbers of the archived log) ---"
+        grep -nE -B1 "$FAILURES" "$LOG_DIR/$1" | head -60
+    fi
 }
 '''
 }
