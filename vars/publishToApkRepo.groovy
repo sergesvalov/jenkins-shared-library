@@ -55,12 +55,14 @@ def call(Map args) {
                     -F "file=@$APKR_FILE" -F "app_id=$APKR_APP" -F "title=$APKR_TITLE" \
                     -F "package_name=$APKR_PKG" -F "version_code=$APKR_CODE" -F "version_name=$APKR_NAME" \
                     -F "build_number=$APKR_BUILD" -F "source=jenkins" -F "changelog=$APKR_LOG") || CODE=000
-                cat "$RESP" 2>/dev/null; echo
-                rm -f "$RESP"
+                # The repo answers with the app's whole history: shown only when it refuses the upload.
                 if [ "$CODE" -lt 200 ] || [ "$CODE" -ge 300 ]; then
+                    cat "$RESP" 2>/dev/null; echo
+                    rm -f "$RESP"
                     echo "APK Repo did not accept $APKR_APP $APKR_NAME: HTTP $CODE"
                     exit 1
                 fi
+                rm -f "$RESP"
                 echo "Published $APKR_APP $APKR_NAME (code $APKR_CODE)"
             ''')
             ok = (rc == 0)
