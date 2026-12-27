@@ -145,8 +145,8 @@ def call(Map args) {
                         
                         echo "🐳 Building Nginx image with dist/ inside..."
                         sh "docker build -t ${env.WEB_IMAGE}:${env.BUILD_TAG} -t ${env.WEB_IMAGE}:latest -f Dockerfile.nginx ."
-                        sh "docker push ${env.WEB_IMAGE}:${env.BUILD_TAG}"
-                        sh "docker push ${env.WEB_IMAGE}:latest"
+                        dockerPush("${env.WEB_IMAGE}:${env.BUILD_TAG}")
+                        dockerPush("${env.WEB_IMAGE}:latest")
 
                         stash name: 'compose', includes: 'compose.yml'
                     }

@@ -8,6 +8,6 @@ def call(Map params) {
     sh "docker build -t ${imageName}:${tag} -t ${imageName}:latest ${extraArgs} ${context}"
     
     echo "Pushing Docker images..."
-    sh "docker push ${imageName}:${tag}"
-    sh "docker push ${imageName}:latest"
+    dockerPush("${imageName}:${tag}")
+    dockerPush("${imageName}:latest")
 }

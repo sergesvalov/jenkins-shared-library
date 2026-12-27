@@ -35,8 +35,8 @@ def call(Map args) {
     } else {
         echo "🐳 Building ${label} image (${tag})..."
         sh "docker build -t ${image}:${tag} -t ${image}:latest -f '${dockerfile}' ${extraArgs}${context}"
-        sh "docker push ${image}:${tag}"
-        sh "docker push ${image}:latest"
+        dockerPush("${image}:${tag}")
+        dockerPush("${image}:latest")
     }
     return tag
 }

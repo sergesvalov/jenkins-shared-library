@@ -223,6 +223,13 @@ Builds and immediately pushes a Docker image to the registry (including the `lat
 buildAndPushDockerImage(imageName: '192.168.x.x:5050/myapp', tag: 'v1.0.0')
 ```
 
+### `dockerPush`
+`docker push` with up to 5 attempts: Docker sometimes gets `connection reset by peer` from a plain-HTTP registry. All image steps of the library push through it.
+**Usage example:**
+```groovy
+dockerPush('192.168.x.x:5050/myapp:v1.0.0')
+```
+
 ### `cleanLocalDockerImages`
 Removes local copies of Docker images to free up space on the Jenkins agent.
 **Usage example (usually in a post { always { ... } } block):**

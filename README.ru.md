@@ -270,6 +270,13 @@ buildCapacitorAndroid(
 buildAndPushDockerImage(imageName: '192.168.x.x:5050/myapp', tag: 'v1.0.0')
 ```
 
+### `dockerPush`
+`docker push` с повторами, до 5 попыток: от реестра на обычном HTTP Docker иногда получает `connection reset by peer`. Через этот шаг отправляют образы все шаги библиотеки.
+**Пример использования:**
+```groovy
+dockerPush('192.168.x.x:5050/myapp:v1.0.0')
+```
+
 ### `cleanLocalDockerImages`
 Удаляет локальные копии Docker-образов, чтобы освободить место на Jenkins-агенте.
 **Пример использования (обычно в блоке post { always { ... } }):**
