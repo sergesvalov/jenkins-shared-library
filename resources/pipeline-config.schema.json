@@ -77,7 +77,8 @@
       "items": { "type": "string" }
     },
     "healthcheck_url": { "type": "string" },
-    "healthcheck_codes": { "type": "array", "items": { "type": "integer" } }
+    "healthcheck_codes": { "type": "array", "items": { "type": "integer" } },
+    "healthcheck_wait_seconds": { "type": "integer", "minimum": 1 }
   },
   "additionalProperties": false
 }

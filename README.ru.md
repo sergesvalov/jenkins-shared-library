@@ -409,6 +409,7 @@ target_cluster: "prod"
 deploy:
   dir: "/opt/myapp"
 healthcheck_url: "http://192.168.x.x:8125/health"
+healthcheck_wait_seconds: 90   # необязательно: сколько ждать, пока медленный сервис станет healthy
 images:
   - name: "myapp-backend"
     context: "./backend"

@@ -140,7 +140,8 @@ def call(Map args) {
                             credentialsId: env.SSH_CREDS_ID,
                             containers: (config.containers ?: []) as List,
                             healthUrl: hcUrl,
-                            healthCodes: (config.healthcheck_codes ?: [200]) as List
+                            healthCodes: (config.healthcheck_codes ?: [200]) as List,
+                            waitSeconds: config.healthcheck_wait_seconds ?: 90
                         )
                     }
                 }
